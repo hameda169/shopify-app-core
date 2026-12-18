@@ -1,16 +1,33 @@
-# Workflow rules (all repos in this folder)
+# shopify-app-core
 
-## Git workflow — branches, not worktrees
-- Do NOT create git worktrees for tasks.
-- For any task that changes code: create a branch from `main` (name it after the task, e.g. `core-0.1.1` or `fix-webhook-auth`), switch the main checkout to that branch, and work there.
-- Commit on that branch as you go. Plain `git commit` — author identity comes from `.git/config`, never pass `-c user.name/email` or `--author`.
-- When the task is done: leave the branch checked out and unmerged, and tell me it is ready. I review the branch myself and decide when to merge. Only merge to `main` if I explicitly approve.
+Shared core packages for our Shopify apps, published to GitHub Packages as `@hameda169/shopify-core-*`. Apps such as `sticky-add-to-cart` (cloned next to this repo) consume them. `README.md` has the per-package contents and usage examples.
 
-## Package management
-- Use **yarn** (v1), never npm, in the app repos. No `package-lock.json`.
-- `@hameda169/*` packages come from GitHub Packages. Auth lives in each part's **gitignored** `.npmrc` (created from the committed `.npmrc.example`). Never commit a real token; never rely on `~/.npmrc`.
+Workflow rules (git branches, yarn in app repos, `.npmrc` auth) are in the parent folder's `CLAUDE.md`.
 
-## Core packages (shopify-app-core)
+## Layout
+
+npm workspaces monorepo (`packages/*`). This repo uses **npm** and `package-lock.json`; the app repos use yarn.
+
+| Package | Layer |
+|---|---|
+| `packages/backend` | Koa + TypeORM server: app factory, Shopify client, auth and webhook middleware, base entities and routes |
+| `packages/frontend` | React + Polaris admin: api clients, react-query hooks, layout and components |
+| `packages/sdk` | Framework-free storefront utilities |
+| `packages/shared` | Types used across layers |
+| `packages/app-cli` | `shopify-core-app build\|deploy` binary and templates for an app's `shopify-app/` folder |
+
+## Commands
+
+```bash
+npm run build     # builds shared first, then the rest
+npm run check     # type-check all packages
+npm run clean
+```
+
+There are no tests. Verify with `npm run check` and `npm run build`.
+
+## Rules
+
 - Shared code lives in `@hameda169/shopify-core-{backend,frontend,sdk,shared}`.
 - `@hameda169/shopify-core-app-cli` is the tooling package for the app's `shopify-app/`
   folder: it provides the `shopify-core-app build|deploy` binary and the base
@@ -22,4 +39,5 @@
   it on in CI, it deletes live extensions). CI authenticates with
   `SHOPIFY_APP_AUTOMATION_TOKEN`, not the deprecated `SHOPIFY_CLI_PARTNERS_TOKEN`.
 - Migrations always live in the app, never in core. Framework deps are peerDependencies in core.
-- Publishing: bump version, `yarn build` / `npm run build`, `npm publish -w <pkg>` (publishConfig points at npm.pkg.github.com).
+- Publishing: bump version, `npm run build`, `npm publish -w <pkg>` (publishConfig points at npm.pkg.github.com).
+- A change here reaches an app only after publishing and bumping the dependency in that app.
