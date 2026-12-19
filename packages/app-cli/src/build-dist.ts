@@ -69,9 +69,11 @@ export async function build(options: BuildOptions = {}): Promise<string> {
     { spaces: 2 },
   );
 
-  // Extensions: always sourced from the app (holds app-specific liquid + assets)
+  // Extensions: the app's own extensions/ folder, else the packaged base theme extension
   const distExtensions = path.join(outDir, 'extensions');
-  await fs.copy(cfg.extensionsDir, distExtensions);
+  const extensionsSrc = await resolveSource(rootDir, 'extensions');
+  if (extensionsSrc == null) throw new Error('No extensions/ folder (app or package)');
+  await fs.copy(extensionsSrc, distExtensions);
   await substituteInTree(distExtensions);
 
   // Rename the SDK block file to the configured env value, if enabled

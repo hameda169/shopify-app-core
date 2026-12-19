@@ -3,13 +3,15 @@ import { Session, Shop } from "../entities/index.js";
 
 export async function saveShop(shopData: Partial<Shop> & { shopifyDomain: string }): Promise<Shop> {
   const repo = getDataSource().getRepository(Shop);
-  let shop = await repo.findOne({ where: { shopifyDomain: shopData.shopifyDomain } });
+  // withDeleted: a reinstall after shop/redact restores the soft-deleted row (shopifyDomain is unique)
+  let shop = await repo.findOne({ where: { shopifyDomain: shopData.shopifyDomain }, withDeleted: true });
   if (shop == null) {
     shop = repo.create({ ...shopData, isInstalled: true, installedAt: new Date(), lastActiveAt: new Date() });
   } else {
     Object.assign(shop, shopData);
     shop.isInstalled = true;
     shop.uninstalledAt = null;
+    shop.deletedAt = null;
     shop.lastActiveAt = new Date();
   }
   return await repo.save(shop);
@@ -56,4 +58,16 @@ export async function markShopAsUninstalled(shopifyDomain: string): Promise<void
 
   const sessionRepo = getDataSource().getRepository(Session);
   await sessionRepo.delete({ shopId: shop.id });
+}
+
+/**
+ * GDPR shop/redact: soft-delete the shop (sets deletedAt) and keep all its data.
+ * Normal finds then skip it; saveShop restores it on reinstall.
+ * Skips a shop that is installed again, so a late redact never hides an active store.
+ */
+export async function markShopAsRedacted(shopifyDomain: string): Promise<void> {
+  const repo = getDataSource().getRepository(Shop);
+  const shop = await repo.findOne({ where: { shopifyDomain } });
+  if (shop == null || shop.isInstalled) return;
+  await repo.softDelete({ id: shop.id });
 }

@@ -49,6 +49,11 @@ const app = createApp({ routers: [apiRouter, webhookRouter /*, publicRouter */] 
 await startApp(app, { dataSource: AppDataSource });
 ```
 
+The compliance endpoint answers all three GDPR topics. On `shop/redact` it soft-deletes
+the shop (sets `shop.deletedAt`) and keeps all its data; a reinstall restores it. After bumping
+to 0.1.2, apps generate a migration for `shop."deletedAt"` (`migration:generate`). Core stores no customer data, so
+`customers/*` are only acknowledged.
+
 Required env: `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_API_SCOPES`, `SHOPIFY_APP_URL`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`. Optional: `SHOPIFY_API_VERSION`, `PORT`, `SHOPIFY_APP_EMBED_BLOCK_NAME`, `SHOPIFY_APP_EMBED_EXTENSION_ID`.
 
 ## Using `@hameda169/shopify-core-app-cli` in an app
@@ -80,9 +85,10 @@ Build order matters: `build` empties the out dir, so compile SDK assets **after*
 
 The app keeps only what is specific to it — `.env`, its own block `.liquid`, and
 optionally `shopify.app.template.toml` or `app.config.json` to override scopes,
-webhooks, `extensionDir`, `blockFile`, or `outDir`. Anything omitted falls back
-to the templates shipped in the package. See `packages/app-cli/README.md` for the
-full config table.
+webhooks, `extensionDir`, `blockFile`, or `outDir`. A missing
+`shopify.app.template.toml` or `extensions/` folder falls back to the one shipped
+in the package (whole folder, not per file). See `packages/app-cli/README.md` for
+the full config table.
 
 ## Local development against an app
 

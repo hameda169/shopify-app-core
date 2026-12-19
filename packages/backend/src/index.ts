@@ -24,6 +24,7 @@ export {
   getSessionById,
   getSessionByShop,
   getShopByDomain,
+  markShopAsRedacted,
   markShopAsUninstalled,
   saveSession,
   saveShop,

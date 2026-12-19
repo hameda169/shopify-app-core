@@ -1,7 +1,7 @@
 import Router from "@koa/router";
 
 import { webhookAuth } from "../middleware/webhookAuth.js";
-import { markShopAsUninstalled } from "../services/shopService.js";
+import { markShopAsRedacted, markShopAsUninstalled } from "../services/shopService.js";
 
 import type { WebhookContext } from "../types.js";
 
@@ -27,10 +27,13 @@ export function createWebhookRouter(prefix = "/webhooks"): Router {
     ctx.body = { success: true };
   });
 
-  // One endpoint for customers/data_request, customers/redact, shop/redact
-  router.post("/app/compliance", (ctx: WebhookContext) => {
-    const shop = ctx.state.webhookShop;
-    console.log("compliance/data_request", { shop, body: JSON.stringify(ctx.request.body as unknown, null, 4) });
+  // One endpoint for customers/data_request, customers/redact, shop/redact.
+  // Core stores no customer data, so customers/* only need the 200; apps that do store it handle those topics themselves.
+  router.post("/app/compliance", async (ctx: WebhookContext) => {
+    const { webhookShop: shop, webhookTopic: topic } = ctx.state;
+    // Body is not logged: customers/* payloads carry customer PII.
+    console.log("compliance webhook", { shop, topic });
+    if (topic === "shop/redact") await markShopAsRedacted(shop);
     ctx.body = { success: true };
   });
 

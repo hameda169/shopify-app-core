@@ -56,7 +56,9 @@ The app's `shopify-app/` keeps only what's specific to it:
 - *(optional)* `shopify.app.template.toml` — override scopes / webhooks / api_version
 - *(optional)* `app.config.json` — override `extensionDir`, `blockFile`, etc.
 
-Anything omitted falls back to the templates shipped in this package.
+A missing `shopify.app.template.toml` falls back to the packaged one, and a missing
+`extensions/` folder to the packaged base theme extension. The fallback is per item,
+not per file: an app with its own `extensions/` gets none of the packaged extension files.
 
 ## Typical app package.json
 
