@@ -1,6 +1,6 @@
 {
   "name": "@hameda169/shopify-core-app-cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Build/deploy tooling and config templates for the Shopify CLI app folder (theme app extensions): env-substituting dist builder and base templates",
   "license": "UNLICENSED",
   "type": "module",

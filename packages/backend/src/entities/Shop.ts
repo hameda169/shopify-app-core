@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 
 import type { PlanName, SubscriptionStatus } from "@hameda169/shopify-core-shared";
 
@@ -39,4 +39,8 @@ export class Shop {
 
   @UpdateDateColumn({ type: "timestamptz" })
   updatedAt!: Date;
+
+  /** Soft delete (GDPR shop/redact). TypeORM hides rows with a value from normal finds. */
+  @DeleteDateColumn({ type: "timestamptz", nullable: true })
+  deletedAt!: Date | null;
 }

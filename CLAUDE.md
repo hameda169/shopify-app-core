@@ -32,12 +32,28 @@ There are no tests. Verify with `npm run check` and `npm run build`.
 - `@hameda169/shopify-core-app-cli` is the tooling package for the app's `shopify-app/`
   folder: it provides the `shopify-core-app build|deploy` binary and the base
   theme-extension / `shopify.app.toml` templates, replacing each app's local
-  `scripts/build-dist.ts`. It ships `templates/` alongside `dist/`, so bump and
+  `scripts/build-dist.ts`. `build` uses the app's own `extensions/` and
+  `shopify.app.template.toml` when present, else the packaged ones (whole folder,
+  never merged per file). It ships `templates/` alongside `dist/`, so bump and
   rebuild it when a template changes, not just when `src/` changes.
+- `build` renames the block file `main-sdk.liquid` to `$SHOPIFY_EXTENSION_NAME.liquid`.
+  The backend's `/check-app-embed` looks for `/blocks/$SHOPIFY_APP_EMBED_BLOCK_NAME/`,
+  so the app must set both variables to the same value.
 - `app-cli` requires **Shopify CLI 4+**: CLI 4 removed `--force`, so deploy passes
   `--allow-updates` (and `--allow-deletes` only on explicit opt-in — never default
   it on in CI, it deletes live extensions). CI authenticates with
   `SHOPIFY_APP_AUTOMATION_TOKEN`, not the deprecated `SHOPIFY_CLI_PARTNERS_TOKEN`.
 - Migrations always live in the app, never in core. Framework deps are peerDependencies in core.
+- Webhooks: `createWebhookRouter` handles `app/uninstalled` (marks the shop uninstalled,
+  deletes its sessions), `app/scopes_update` (logs only) and `app/compliance`.
+- `shop/redact` soft-deletes the shop and never erases data; this is deliberate. It sets
+  `Shop.deletedAt` (a TypeORM `@DeleteDateColumn`), unless the shop is installed again.
+  TypeORM then leaves that shop out of normal finds, so app routes treat it as unknown.
+  `saveShop` finds it `withDeleted` and clears `deletedAt` on reinstall. Any other code
+  that creates or looks up shops by domain must do the same, or a reinstall hits the
+  unique `shopifyDomain`. `customers/*` are only acknowledged: core stores no customer data.
+- A core entity change needs a migration in every app, generated there with
+  `migration:generate` after the app bumps core, in the same change. Without it every
+  query on that entity fails (e.g. `shop."deletedAt"` since backend 0.1.2).
 - Publishing: bump version, `npm run build`, `npm publish -w <pkg>` (publishConfig points at npm.pkg.github.com).
 - A change here reaches an app only after publishing and bumping the dependency in that app.
