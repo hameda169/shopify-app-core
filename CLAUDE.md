@@ -44,6 +44,11 @@ There are no tests. Verify with `npm run check` and `npm run build`.
   it on in CI, it deletes live extensions). CI authenticates with
   `SHOPIFY_APP_AUTOMATION_TOKEN`, not the deprecated `SHOPIFY_CLI_PARTNERS_TOKEN`.
 - Migrations always live in the app, never in core. Framework deps are peerDependencies in core.
+- An app's entry points are one call each: `startShopifyApp` (backend), `renderShopifyApp`
+  (frontend), `mountWidget` (sdk). Anything every app would repeat goes behind those, not into the app.
+- `createSettingsRoutes` / `createPublicConfigRoutes` treat every column of the app's settings
+  entity as a setting, except the primary key, `shopId` and the create/update dates. A column
+  added to that entity is therefore public through `/public/config`.
 - Webhooks: `createWebhookRouter` handles `app/uninstalled` (marks the shop uninstalled,
   deletes its sessions), `app/scopes_update` (logs only) and `app/compliance`.
 - `shop/redact` soft-deletes the shop and never erases data; this is deliberate. It sets

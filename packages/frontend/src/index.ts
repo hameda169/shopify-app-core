@@ -13,7 +13,22 @@ export { useEmbedStatusQuery } from './hooks/useEmbedStatus';
 export { useAnalyticsQuery } from './hooks/useAnalytics';
 
 // Components
-export { AppLayout, CustomCard, PolarisRouterLink, SaveBar, type AppLayoutProps, type NavLinkItem } from './components';
+export {
+  AppLayout,
+  ComingSoonPage,
+  CustomCard,
+  PolarisRouterLink,
+  renderShopifyApp,
+  SaveBar,
+  SettingsPage,
+  ShopifyApp,
+  type AppLayoutProps,
+  type AppPage,
+  type ComingSoonPageProps,
+  type NavLinkItem,
+  type SettingsPageProps,
+  type ShopifyAppProps,
+} from './components';
 
 // Utils
 export { hexToHsb, hexToRgb, hsbToHex, hsbToRgb, rgbToHex, rgbToHsb } from './utils/color';
