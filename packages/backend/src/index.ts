@@ -37,8 +37,13 @@ export { webhookAuth } from "./middleware/webhookAuth.js";
 // Routers & app factory
 export { createWebhookRouter } from "./routes/webhooks.js";
 export { createCoreApiRoutes } from "./routes/coreApi.js";
+export { createUserSettingsRoutes } from "./routes/userSettings.js";
+export { createBillingRoutes } from "./routes/billing.js";
+export { createPublicConfigRoutes, createSettingsRoutes, type SettingsEntity } from "./routes/settings.js";
 export { createApp, startApp, type CreateAppOptions, type StartAppOptions } from "./app.js";
+export { startShopifyApp, type ShopifyAppOptions } from "./shopifyApp.js";
 
 // Utils & types
+export { findShopOr404 } from "./utils/findShop.js";
 export { parseAndNormalizeSettings } from "./utils/themeSettings.js";
 export type { ApiContext, WebhookContext } from "./types.js";

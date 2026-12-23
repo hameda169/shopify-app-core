@@ -4,9 +4,9 @@ Shared core packages for our Shopify apps, published under the `@hameda169` scop
 
 | Package | Layer | Contents |
 |---|---|---|
-| `@hameda169/shopify-core-backend` | Koa + TypeORM server | Shopify client, token-exchange auth, api/webhook middleware, base entities (Shop, Session, Subscription, UserSettings), base webhooks (uninstalled, scopes_update, GDPR compliance), shop-info / check-app-embed routes, app factory |
-| `@hameda169/shopify-core-frontend` | React admin (Polaris) | api clients (billing, settings, user-settings, analytics, embed), react-query hooks, CustomCard/SaveBar/PolarisRouterLink components, parameterized AppLayout, color utils |
-| `@hameda169/shopify-core-sdk` | Storefront utils (framework-free) | device detection, uuid, postEvent (sendBeacon+fetch), fetchConfig, product-form DOM helpers, Shopify window typings |
+| `@hameda169/shopify-core-backend` | Koa + TypeORM server | Shopify client, token-exchange auth, api/webhook middleware, base entities (Shop, Session, Subscription, UserSettings), base webhooks (uninstalled, scopes_update, GDPR compliance), shop-info / check-app-embed / user-settings / billing routes, generic settings routes, app factory, `startShopifyApp` |
+| `@hameda169/shopify-core-frontend` | React admin (Polaris) | api clients (billing, settings, user-settings, analytics, embed), react-query hooks, CustomCard/SaveBar/PolarisRouterLink components, parameterized AppLayout, `renderShopifyApp` entry, SettingsPage, ComingSoonPage, color utils |
+| `@hameda169/shopify-core-sdk` | Storefront utils (framework-free) | device detection, uuid, postEvent (sendBeacon+fetch), fetchConfig, product-form DOM helpers, `mountWidget` entry, Shopify window typings |
 | `@hameda169/shopify-core-shared` | Cross-layer types | DeviceType, PlanName, SubscriptionStatus, DateRange, BillingInfo, EmbedStatus, CollectEventPayload |
 | `@hameda169/shopify-core-app-cli` | Shopify CLI app folder (tooling) | `shopify-core-app build`/`deploy`, `{{ env.NAME }}` substitution into `extensions/` + `shopify.app.toml`, base theme-extension and app.toml templates |
 
@@ -33,20 +33,49 @@ export const AppDataSource = createCoreDataSource({
 
 ```ts
 // backend/src/index.ts
-import { apiAuth, createApp, createCoreApiRoutes, createWebhookRouter, startApp } from "@hameda169/shopify-core-backend";
-import Router from "@koa/router";
+import { startShopifyApp } from "@hameda169/shopify-core-backend";
 import { AppDataSource } from "./database/data-source";
 
-const apiRouter = new Router({ prefix: "/api" });
-apiRouter.use(apiAuth);
-apiRouter.use(createCoreApiRoutes().routes()); // /shop-info, /check-app-embed
-// ... mount app-specific api routes
+await startShopifyApp({
+  dataSource: AppDataSource,
+  settingsEntity: AppSettings, // optional: GET/PUT /api/settings and GET /public/config
+  apiRouters: [analyticsRouter], // optional: mounted under /api, behind apiAuth
+  routers: [publicRouter], // optional: mounted as they are
+  webhooks: { orders_paid: onOrdersPaid }, // optional: served at /webhooks/app/orders_paid
+});
+```
 
-const webhookRouter = createWebhookRouter(); // uninstalled, scopes_update, compliance
-webhookRouter.post("/app/orders_paid", myOrdersPaidHandler); // app-specific topics
+`startShopifyApp` mounts `/install`, `/api` (`shop-info`, `check-app-embed`, `user-settings`,
+`billing`), and `/webhooks` (uninstalled, scopes_update, compliance). The pieces it is made of
+(`createApp`, `startApp`, `apiAuth`, `createCoreApiRoutes`, `createUserSettingsRoutes`,
+`createBillingRoutes`, `createSettingsRoutes`, `createPublicConfigRoutes`, `createWebhookRouter`)
+stay exported for an app that needs a different layout.
 
-const app = createApp({ routers: [apiRouter, webhookRouter /*, publicRouter */] });
-await startApp(app, { dataSource: AppDataSource });
+A settings entity has one row per shop, keyed by a unique `shopId` column. Every other column,
+except the primary key and the create/update dates, is a setting: the routes return and accept
+exactly those, so a new setting is one new column (plus its migration) and no route change.
+`/api/billing` only simulates a plan change; it does not call Shopify Billing yet.
+
+## Using `@hameda169/shopify-core-frontend` and `-sdk` in an app
+
+```tsx
+// frontend/src/main.tsx
+import { renderShopifyApp, SettingsPage } from "@hameda169/shopify-core-frontend";
+
+renderShopifyApp({
+  pages: [
+    { path: "/", element: <Dashboard /> },
+    { path: "configure", label: "Configuration", element: <Configuration /> }, // label = nav entry
+    { path: "settings", label: "Settings", element: <SettingsPage configurationPath="/configure" /> },
+  ],
+});
+```
+
+```tsx
+// sdk/src/main.tsx
+import { mountWidget } from "@hameda169/shopify-core-sdk";
+
+mountWidget("my-widget-root", (root) => render(<App />, root), ["product"]); // product pages only
 ```
 
 The compliance endpoint answers all three GDPR topics. On `shop/redact` it soft-deletes

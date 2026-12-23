@@ -70,3 +70,24 @@ export function highlight(el: HTMLElement) {
     el.style.transition = prevTransition;
   }, 1200);
 }
+
+type PageType = NonNullable<NonNullable<NonNullable<Window["ShopifyAnalytics"]>["meta"]>["page"]["pageType"]>;
+
+/**
+ * Widget entry: once the DOM is ready, appends <div id={id}> to <body> and
+ * hands it to `render`. With `pageTypes`, does nothing on other pages. Never throws.
+ */
+export function mountWidget(id: string, render: (root: HTMLElement) => void, pageTypes?: PageType[]): void {
+  const mount = () => {
+    try {
+      const pageType = window.ShopifyAnalytics?.meta?.page.pageType;
+      if (pageTypes != null && (pageType == null || !pageTypes.includes(pageType))) return;
+      const root = document.createElement("div");
+      root.id = id;
+      document.body.appendChild(root);
+      render(root);
+    } catch {}
+  };
+  if (document.readyState !== "loading") mount();
+  else document.addEventListener("DOMContentLoaded", mount, { once: true });
+}
